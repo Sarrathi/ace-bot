@@ -1,0 +1,167 @@
+{# ACE BOT floating chat widget -- on every storefront page #}
+<style>
+  #ace-launcher{
+    position:fixed;right:24px;bottom:24px;width:60px;height:60px;border-radius:50%;
+    background:var(--grad);color:#fff;border:none;z-index:1040;cursor:pointer;
+    box-shadow:0 6px 24px rgba(165,38,94,.42);display:flex;align-items:center;
+    justify-content:center;transition:.22s;
+  }
+  #ace-launcher:hover{transform:scale(1.07) translateY(-2px);box-shadow:0 10px 32px rgba(165,38,94,.5)}
+  #ace-launcher .dot{
+    position:absolute;top:3px;right:3px;width:13px;height:13px;border-radius:50%;
+    background:#39D98A;border:2.5px solid #fff;
+  }
+  #ace-panel{
+    position:fixed;right:24px;bottom:96px;width:460px;max-width:calc(100vw - 48px);
+    background:#fff;border-radius:18px;z-index:1041;overflow:hidden;display:none;
+    box-shadow:0 20px 60px rgba(63,12,33,.28);border:1px solid var(--line);
+  }
+  #ace-panel.open{display:block;animation:acePop .22s ease}
+  @keyframes acePop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+  #ace-head{background:var(--grad);color:#fff;padding:15px 18px;display:flex;
+    justify-content:space-between;align-items:center}
+  #ace-head .t{font-weight:700;font-size:15px;font-family:var(--serif)}
+  #ace-head .s{font-size:11px;opacity:.85;display:flex;align-items:center;gap:5px;margin-top:2px}
+  #ace-head .s::before{content:"";width:6px;height:6px;border-radius:50%;background:#39D98A}
+  #ace-head button{background:rgba(255,255,255,.16);border:none;color:#fff;width:30px;height:30px;
+    border-radius:50%;cursor:pointer;font-size:14px;transition:.15s;
+    display:flex;align-items:center;justify-content:center;padding:0}
+  #ace-head button:hover{background:rgba(255,255,255,.3)}
+
+  /* Muted / off state. The slash is always in the markup and simply revealed,
+     so the two states are the same icon rather than two different drawings --
+     it reads as one control being switched, not as the button changing. */
+  .slash{opacity:0;transition:opacity .16s ease;stroke-linecap:round}
+  button.muted .slash{opacity:1}
+  button.muted .waves{opacity:.25}
+  #ace-speak-toggle.muted{background:rgba(255,255,255,.09);color:rgba(255,255,255,.72)}
+  #ace-mic.muted{background:var(--ink-45)}
+  #ace-mic.muted:hover{background:var(--berry-600)}
+  /* Tall, but never taller than the viewport can hold above the launcher. */
+  #ace-body{height:520px;max-height:calc(100vh - 260px);overflow-y:auto;padding:18px;background:var(--blush)}
+  #ace-body::-webkit-scrollbar{width:5px}
+  #ace-body::-webkit-scrollbar-thumb{background:var(--pink-200);border-radius:3px}
+  /* width:fit-content is what makes a short message a short bubble. Without
+     it the div stays block-level and stretches to the full 88%, so "5" gets
+     the same width as a four-line answer. */
+  .ace-msg{width:fit-content;max-width:88%;padding:12px 15px;border-radius:15px;
+    margin-bottom:10px;font-size:14.5px;line-height:1.6;
+    white-space:pre-wrap;overflow-wrap:anywhere}
+  .ace-user{background:var(--grad);color:#fff;margin-left:auto;border-bottom-right-radius:4px}
+  .ace-bot{background:#fff;color:var(--ink);border-bottom-left-radius:4px;box-shadow:var(--shadow-sm)}
+  .ace-meta{font-size:10.5px;color:var(--ink-45);margin:-4px 0 11px 3px;display:flex;align-items:center;gap:7px}
+  .ace-meta button{border:none;background:none;padding:0 2px;cursor:pointer;font-size:13px;opacity:.6;transition:.15s}
+  .ace-meta button:hover{opacity:1;transform:scale(1.2)}
+  #ace-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .ace-chip{font-size:11.5px;border:1px solid var(--pink-200);background:#fff;color:var(--maroon-800);
+    border-radius:100px;padding:6px 12px;cursor:pointer;transition:.15s;font-weight:500}
+  .ace-chip:hover{background:var(--pink-100);border-color:var(--pink-400)}
+  #ace-status{font-size:11px;color:var(--ink-45);padding:0 18px 8px;min-height:15px;background:var(--blush)}
+  #ace-foot{display:flex;align-items:center;gap:8px;padding:12px 14px;border-top:1px solid var(--line);background:#fff}
+  #ace-input{flex:1;border:1.5px solid var(--line-2);border-radius:100px;padding:11px 17px;
+    font-size:14.5px;outline:none;font-family:var(--sans);transition:.15s;color:var(--ink)}
+  #ace-input:focus{border-color:var(--pink-400);box-shadow:0 0 0 3px var(--pink-100)}
+  .ace-ico{width:38px;height:38px;border-radius:50%;border:none;color:#fff;background:var(--grad);
+    flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.18s}
+  .ace-ico:hover{transform:scale(1.08)}
+  .ace-ico.listening{background:#D6336C;animation:acePulse 1.1s infinite}
+  .ace-ico[disabled]{opacity:.4;cursor:not-allowed;transform:none}
+  @keyframes acePulse{50%{opacity:.55;transform:scale(1.12)}}
+  .ace-typing{display:flex;gap:4px;padding:13px 15px}
+  .ace-typing span{width:7px;height:7px;border-radius:50%;background:var(--pink-300);animation:aceBounce 1.3s infinite}
+  .ace-typing span:nth-child(2){animation-delay:.18s}
+  .ace-typing span:nth-child(3){animation-delay:.36s}
+  @keyframes aceBounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+</style>
+
+<button id="ace-launcher" aria-label="Open ACE BOT">
+  <span class="dot"></span>
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round">
+    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.3-.6L3 21l1.9-4.6A8.2 8.2 0 0 1 3.6 11.5 8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/>
+    <path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>
+  </svg>
+</button>
+
+<div id="ace-panel" role="dialog" style="position:fixed" aria-label="ACE BOT assistant">
+  <div id="ace-head">
+    <div>
+      <div class="t">ACE BOT</div>
+      <div class="s">Online &middot; replies instantly</div>
+    </div>
+    <div style="display:flex;gap:7px">
+      {# Starts muted. The slash is drawn by JS so both states share one icon. #}
+      <button id="ace-speak-toggle" class="muted" title="Turn on spoken replies"
+              aria-label="Turn on spoken replies" aria-pressed="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5 6.5 9H3v6h3.5L11 19V5z"/>
+          <g class="waves"><path d="M15.6 8.4a5 5 0 0 1 0 7.2"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></g>
+          <line class="slash" x1="3.5" y1="20.5" x2="20.5" y2="3.5"/>
+        </svg>
+      </button>
+      <button id="ace-close" title="Close">&times;</button>
+    </div>
+  </div>
+
+  <div id="ace-body">
+    <div class="ace-msg ace-bot">Hi! I'm ACE BOT &#128075;<br><br>Ask me about sizing, products, your orders, delivery or returns. Type, or tap the mic to speak.</div>
+    <div id="ace-chips">
+      <span class="ace-chip">What size am I?</span>
+      <span class="ace-chip">Where is my order?</span>
+      <span class="ace-chip">Any discounts?</span>
+      <span class="ace-chip">Something for a wedding</span>
+    </div>
+  </div>
+
+  <!-- Post-interaction questionnaire. Appears after a few turns and posts to
+       /chat/rate/, filling ChatSession.satisfaction_rating + feedback.
+       This is the qualitative half of the mixed-methods evaluation. -->
+  <div id="ace-survey">
+    <h4>How did that go?</h4>
+    <p>Your answer goes straight into the study data. It takes five seconds.</p>
+
+    <div id="survey-stars">
+      <button data-v="5" title="Excellent">&#9733;</button>
+      <button data-v="4" title="Good">&#9733;</button>
+      <button data-v="3" title="Okay">&#9733;</button>
+      <button data-v="2" title="Poor">&#9733;</button>
+      <button data-v="1" title="Very poor">&#9733;</button>
+    </div>
+    <div id="survey-label"></div>
+
+    <textarea id="survey-text" rows="3"
+      placeholder="Anything ACE BOT got wrong, or could do better? (optional)"></textarea>
+
+    <button id="survey-send" class="btn btn-primary btn-block btn-sm" disabled>Submit feedback</button>
+    <button id="survey-skip" class="btn btn-ghost btn-block btn-sm" style="margin-top:8px">Not now</button>
+  </div>
+
+  <script>
+    /* One fixed voice, chosen server-side. No picker -- this is the store's
+       voice, not a user setting. */
+    window.ACE_TTS = {
+      enabled: {% if ace_tts_enabled %}true{% else %}false{% endif %}
+    };
+  </script>
+
+  <div id="ace-status"></div>
+
+  <div id="ace-foot">
+    <input id="ace-input" placeholder="Ask me anything..." autocomplete="off">
+    {# Also starts slashed: the mic is off until the customer taps it. #}
+    <button id="ace-mic" class="ace-ico muted" title="Tap to speak" aria-label="Tap to speak">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+        <rect x="9" y="2" width="6" height="12" rx="3" fill="#fff" stroke="none"/>
+        <path d="M5 11v1a7 7 0 0 0 14 0v-1"/><path d="M12 19v3"/>
+        <line class="slash" x1="3.5" y1="20.5" x2="20.5" y2="3.5"/>
+      </svg>
+    </button>
+    <button id="ace-send" class="ace-ico" title="Send">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+{% csrf_token %}

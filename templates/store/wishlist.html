@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}My wishlist | DRAPE{% endblock %}
+{% block body %}
+<div class="wrap" style="padding:36px 24px 70px">
+  <h1 style="font-size:34px;margin-bottom:6px">My wishlist</h1>
+  <p class="muted small" style="margin-bottom:28px">
+    {{ items|length }} saved item{{ items|length|pluralize }}.
+    Ask ACE BOT &ldquo;what's in my wishlist?&rdquo; any time.
+  </p>
+
+  {% if items %}
+  <div class="grid grid-4">
+    {% for i in items %}
+      {% with p=i.product %}
+      <div class="card">
+        <a href="{% url 'store:product_detail' p.slug %}">
+          <div class="card-img">
+            {% if p.photo %}<img src="{{ p.photo }}" alt="{{ p.name }}" loading="lazy">
+            {% else %}<div class="ph ph-{{ p.category.slug }}"></div>{% endif %}
+            <div class="badges">
+              {% if not p.in_stock %}<span class="badge badge-out">Sold out</span>{% endif %}
+            </div>
+          </div>
+        </a>
+        <div class="card-body">
+          <div class="card-cat">{{ p.category.name }}</div>
+          <a href="{% url 'store:product_detail' p.slug %}"><div class="card-name">{{ p.name }}</div></a>
+          <div class="card-price">RM{{ p.price }}</div>
+          {% if p.avg_rating %}
+          <div class="rating-row" style="margin-top:7px">
+            {% include "store/_stars.html" with value=p.star_display %}
+            <span class="tiny muted">{{ p.avg_rating }}</span>
+          </div>
+          {% endif %}
+          <form method="post" action="{% url 'store:wishlist_toggle' p.slug %}" style="margin-top:11px">{% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'store:wishlist' %}">
+            <button class="btn btn-ghost btn-sm btn-block">Remove</button>
+          </form>
+        </div>
+      </div>
+      {% endwith %}
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel" style="text-align:center;padding:76px 30px">
+    <div style="font-size:50px;margin-bottom:15px">&#128149;</div>
+    <h3 style="margin-bottom:9px">Nothing saved yet</h3>
+    <p class="muted small" style="margin-bottom:24px">
+      Tap the heart on any product to keep it here for later.
+    </p>
+    <a href="{% url 'store:product_list' %}" class="btn btn-primary btn-lg">Browse products</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

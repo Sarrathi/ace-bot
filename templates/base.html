@@ -1,0 +1,184 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}DRAPE | Fashion, personally sized{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/ace.css' %}">
+{% block head %}{% endblock %}
+</head>
+<body>
+
+<div class="announce">Free shipping over RM250 &nbsp;·&nbsp; Ask ACE BOT for your size &nbsp;·&nbsp; 14-day returns</div>
+
+<nav class="nav" id="site-nav">
+  <div class="wrap nav-in">
+    <button class="nav-burger" id="nav-burger" aria-label="Menu" aria-expanded="false" aria-controls="site-nav">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round">
+        <path d="M4 7h16M4 12h16M4 17h16"/>
+      </svg>
+    </button>
+
+    <a href="{% url 'store:home' %}" class="brand">DRAPE<span>.</span></a>
+
+    <div class="nav-links">
+      <a href="{% url 'store:product_list' %}?gender=W">Women</a>
+      <a href="{% url 'store:product_list' %}?gender=M">Men</a>
+      <a href="{% url 'store:product_list' %}?sort=newest">New In</a>
+      <a href="{% url 'store:product_list' %}">Shop All</a>
+      <a href="{% url 'store:product_list' %}?promo=1" class="sale">Sale</a>
+    </div>
+
+    <div class="nav-right">
+      <form class="search-box" action="{% url 'store:product_list' %}">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input type="search" name="q" placeholder="Search" value="{{ selected.q|default:'' }}">
+      </form>
+
+      {% if user.is_authenticated %}
+        {% if user.is_staff %}
+        <a href="{% url 'manage:dashboard' %}" class="icon-btn opt" title="Admin dashboard">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/>
+            <rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
+          </svg>
+        </a>
+        {% endif %}
+        <a href="{% url 'store:wishlist' %}" class="icon-btn opt" title="My wishlist">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M12 20s-7-4.4-7-9.2A4 4 0 0 1 12 8a4 4 0 0 1 7 2.8C19 15.6 12 20 12 20z"/>
+          </svg>
+        </a>
+        <a href="{% url 'store:profile' %}" class="icon-btn" title="My profile">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
+          </svg>
+        </a>
+        <a href="{% url 'store:order_history' %}" class="icon-btn opt" title="My orders">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M4 7h16v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/>
+          </svg>
+        </a>
+        <form action="{% url 'logout' %}" method="post" style="display:inline">{% csrf_token %}
+          <button class="icon-btn" title="Log out" style="border:none;background:none;cursor:pointer">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M15 17l5-5-5-5M20 12H9M12 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h7"/>
+            </svg>
+          </button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}" class="btn btn-ghost btn-sm">Login</a>
+      {% endif %}
+
+      <a href="{% url 'store:cart' %}" class="icon-btn" title="Cart">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>
+        </svg>
+        {% if cart_count %}<span class="cart-count">{{ cart_count }}</span>{% endif %}
+      </a>
+    </div>
+  </div>
+</nav>
+
+{% if messages %}
+<div class="wrap" style="padding-top:18px">
+  {% for m in messages %}<div class="alert alert-{{ m.tags|default:'info' }}">{{ m }}</div>{% endfor %}
+</div>
+{% endif %}
+
+{% block body %}{% endblock %}
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="brand" style="color:#fff;margin-bottom:12px">DRAPE<span>.</span></div>
+        <p style="color:rgba(255,255,255,.6);font-size:13.5px;max-width:290px;line-height:1.75">
+          Fashion retail with an AI assistant that knows your measurements.
+          Ask ACE BOT anything, by text or by voice.
+        </p>
+      </div>
+      <div>
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="{% url 'store:product_list' %}?gender=W">Women</a></li>
+          <li><a href="{% url 'store:product_list' %}?gender=M">Men</a></li>
+          <li><a href="{% url 'store:product_list' %}?sort=newest">New In</a></li>
+          <li><a href="{% url 'store:product_list' %}">All Products</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Help</h4>
+        <ul>
+          <li><a href="#" onclick="aceAsk('what is your return policy?');return false">Returns</a></li>
+          <li><a href="#" onclick="aceAsk('how much is shipping?');return false">Shipping</a></li>
+          <li><a href="#" onclick="aceAsk('how do I know my size?');return false">Size Guide</a></li>
+          <li><a href="#" onclick="aceAsk('I want to speak to a human');return false">Contact Us</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Account</h4>
+        <ul>
+          {% if user.is_authenticated %}
+            <li><a href="{% url 'store:profile' %}">My Profile</a></li>
+            <li><a href="{% url 'store:wishlist' %}">My Wishlist</a></li>
+            <li><a href="{% url 'store:order_history' %}">My Orders</a></li>
+          {% else %}
+            <li><a href="{% url 'login' %}">Login</a></li>
+            <li><a href="{% url 'store:register' %}">Register</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 DRAPE</span>
+      <span>Fashion, personally sized.</span>
+    </div>
+  </div>
+</footer>
+
+{% include "chatbot/widget.html" %}
+<script src="{% static 'js/dropdown.js' %}"></script>
+<script src="{% static 'js/motion.js' %}"></script>
+<script src="{% static 'js/chatbot.js' %}"></script>
+<script>
+  /* Mobile nav. The links and the search box are one collapsible panel --
+     search is the first thing you reach for on a phone, so hiding it behind
+     a separate control would be the wrong trade. */
+  (function () {
+    var nav = document.getElementById("site-nav");
+    var burger = document.getElementById("nav-burger");
+    if (!nav || !burger) { return; }
+
+    burger.onclick = function (e) {
+      e.stopPropagation();
+      var open = nav.classList.toggle("open");
+      burger.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        var box = nav.querySelector(".search-box input");
+        if (box) { box.focus(); }
+      }
+    };
+    document.addEventListener("click", function (e) {
+      if (!nav.contains(e.target)) {
+        nav.classList.remove("open");
+        burger.setAttribute("aria-expanded", "false");
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        nav.classList.remove("open");
+        burger.setAttribute("aria-expanded", "false");
+      }
+    });
+  })();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

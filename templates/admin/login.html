@@ -1,0 +1,153 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Replace Django's default login chrome entirely with the DRAPE theme. */
+  html,body{height:100%}
+  body{
+    margin:0;font-family:"Inter",system-ui,sans-serif;background:#FEF8FA;color:#241119;
+    display:flex;min-height:100vh;
+  }
+  #header,#nav-sidebar,.breadcrumbs,#footer,#user-tools,.colorMS,
+  #site-name,#branding,.skip-to-content-link{display:none!important}
+  #container{display:flex;width:100%;margin:0;padding:0;max-width:none;background:none}
+  #content,#content-main{padding:0;margin:0;width:100%}
+  .ace-split{display:grid;grid-template-columns:1fr 1fr;width:100%;min-height:100vh}
+  @media(max-width:900px){.ace-split{grid-template-columns:1fr}.ace-left{display:none}}
+
+  .ace-left{
+    background:linear-gradient(135deg,#5E1533 0%,#A5265E 52%,#E97BA9 100%);
+    color:#fff;padding:70px 60px;display:flex;flex-direction:column;justify-content:center;
+    position:relative;overflow:hidden;
+  }
+  .ace-left::after{
+    content:"";position:absolute;inset:0;opacity:.13;
+    background:radial-gradient(circle at 78% 24%,#fff 0,transparent 44%),
+               radial-gradient(circle at 14% 84%,#fff 0,transparent 38%);
+  }
+  .ace-left-in{position:relative;max-width:410px}
+  .ace-logo{font-family:"Playfair Display",Georgia,serif;font-size:30px;font-weight:700;margin-bottom:44px}
+  .ace-logo span{color:#F3A9C7}
+  .ace-eyebrow{
+    font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;
+    color:#F9CEDF;font-weight:700;margin-bottom:14px;
+  }
+  .ace-left h1{
+    font-family:"Playfair Display",Georgia,serif;font-size:42px;line-height:1.14;
+    margin:0 0 20px;font-weight:600;color:#fff;
+  }
+  .ace-left p{font-size:15px;color:rgba(255,255,255,.86);line-height:1.8;margin:0 0 30px}
+  .ace-feat{display:flex;gap:11px;align-items:center;font-size:14px;
+    color:rgba(255,255,255,.9);margin-bottom:13px}
+  .ace-feat b{color:#fff}
+
+  .ace-right{display:flex;align-items:center;justify-content:center;padding:60px 40px}
+  .ace-form{width:100%;max-width:370px}
+  .ace-form h2{
+    font-family:"Playfair Display",Georgia,serif;font-size:28px;margin:0 0 8px;
+    font-weight:600;color:#241119;
+  }
+  .ace-form .sub{font-size:14px;color:#8E7C85;margin:0 0 28px}
+
+  .ace-form form{margin:0}
+  .ace-form .form-row{padding:0;border:none;margin-bottom:18px;background:none;overflow:visible}
+  .ace-form label{
+    display:block;font-size:12px;font-weight:600;letter-spacing:.07em;
+    text-transform:uppercase;color:#5A4550;margin-bottom:7px;width:auto;float:none;
+  }
+  .ace-form input[type=text],.ace-form input[type=password]{
+    width:100%;border:1.5px solid #E4D0DA;border-radius:9px;padding:12px 14px;
+    font-size:14.5px;font-family:"Inter",sans-serif;background:#fff;outline:none;
+    transition:.18s;color:#241119;box-sizing:border-box;
+  }
+  .ace-form input:focus{border-color:#E97BA9;box-shadow:0 0 0 3px #FDE7F0}
+  .ace-form .submit-row{padding:0;margin:22px 0 0;border:none;background:none;text-align:left}
+  .ace-form input[type=submit]{
+    width:100%;background:linear-gradient(135deg,#5E1533 0%,#A5265E 52%,#E97BA9 100%);
+    color:#fff;border:none;border-radius:100px;padding:14px 26px;font-size:15px;
+    font-weight:600;cursor:pointer;transition:.18s;font-family:"Inter",sans-serif;
+    box-shadow:0 4px 14px rgba(165,38,94,.28);
+  }
+  .ace-form input[type=submit]:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(165,38,94,.36)}
+  .errornote,.errorlist{
+    background:#FDEDEC!important;border:none!important;border-left:3px solid #C0392B!important;
+    color:#922B21!important;padding:13px 18px!important;border-radius:9px;font-size:14px;
+    margin:0 0 18px!important;font-weight:400;
+  }
+  .errorlist{list-style:none}
+  .ace-note{
+    background:#FDE7F0;border-radius:9px;padding:14px 16px;margin-top:26px;
+    font-size:12.5px;color:#5A4550;line-height:1.75;
+  }
+  .ace-note b{color:#5E1533}
+  .ace-back{display:block;text-align:center;margin-top:20px;font-size:13px;color:#8E7C85;text-decoration:none}
+  .ace-back:hover{color:#DC4A8B}
+</style>
+{% endblock %}
+
+{% block bodyclass %}{{ block.super }} login ace-login{% endblock %}
+{% block usertools %}{% endblock %}
+{% block nav-global %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="ace-split">
+
+  <div class="ace-left">
+    <div class="ace-left-in">
+      <div class="ace-logo">DRAPE<span>.</span></div>
+      <div class="ace-eyebrow">Staff access</div>
+      <h1>Manage the store<br>and the assistant.</h1>
+      <p>
+        Sign in to manage products, orders and customers, and to read
+        every conversation ACE BOT has had with a shopper.
+      </p>
+      <div class="ace-feat"><span>&#9679;</span><span><b>Catalogue</b>: products, stock, size charts</span></div>
+      <div class="ace-feat"><span>&#9679;</span><span><b>Orders</b>: fulfilment and delivery status</span></div>
+      <div class="ace-feat"><span>&#9679;</span><span><b>ACE BOT</b>: response times, tool usage, transcripts</span></div>
+    </div>
+  </div>
+
+  <div class="ace-right">
+    <div class="ace-form">
+      <h2>Administrator sign in</h2>
+      <p class="sub">Enter your staff credentials to continue.</p>
+
+      {% if form.errors and not form.non_field_errors %}
+      <p class="errornote">Please correct the error{{ form.errors|length|pluralize }} below.</p>
+      {% endif %}
+      {% if form.non_field_errors %}
+        {% for error in form.non_field_errors %}<p class="errornote">{{ error }}</p>{% endfor %}
+      {% endif %}
+
+      {% if user.is_authenticated %}
+      <p class="errornote">
+        You are signed in as <strong>{{ user.get_username }}</strong>, which does not
+        have permission to open this page.
+      </p>
+      {% endif %}
+
+      <form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+        <div class="form-row">
+          <label for="id_username">{{ form.username.label }}</label>
+          {{ form.username }}
+        </div>
+        <div class="form-row">
+          <label for="id_password">{{ form.password.label }}</label>
+          {{ form.password }}
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="submit-row">
+          <input type="submit" value="Sign in">
+        </div>
+      </form>
+
+      <a href="/" class="ace-back">&larr; Back to the storefront</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+# --- Secrets. Never commit this file. ---------------------------------
+# .env holds the API key. .env.example is the safe template and IS committed.
+.env
+
+# --- Virtual environment ----------------------------------------------
+venv/
+
+# --- Python bytecode --------------------------------------------------
+__pycache__/
+*.pyc
+
+# --- Local database ---------------------------------------------------
+db.sqlite3
+db.sqlite3-journal
+
+# --- Generated / downloaded, not source -------------------------------
+staticfiles/
+tts_cache/
+
+# The Kokoro voice models are ~420 MB. GitHub rejects any single file over
+# 100 MB, so these must stay out. "6 - DOWNLOAD VOICE MODEL.bat" fetches them.
+models/
+
+# Product photos are downloaded by "python manage.py fetch_images".
+media/
+
+# --- Editors / OS -----------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.vs/

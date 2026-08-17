@@ -1,0 +1,45 @@
+{% extends "manage/base.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div><h1>Orders</h1><p class="muted small" style="margin:4px 0 0">{{ orders|length }} order{{ orders|length|pluralize }}. Change status inline.</p></div>
+</div>
+
+<form class="panel" style="display:flex;gap:12px;align-items:flex-end;margin-bottom:22px">
+  <div class="field" style="margin:0;flex:1"><label>Search</label>
+    <input name="q" value="{{ q }}" placeholder="Order number or customer"></div>
+  <div class="field" style="margin:0;width:200px"><label>Status</label>
+    <select name="status">
+      <option value="">All statuses</option>
+      {% for key,label in statuses %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <button class="btn btn-primary">Filter</button>
+  <a href="{% url 'manage:orders' %}" class="btn btn-ghost">Reset</a>
+</form>
+
+<div class="panel panel-pad-0">
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Courier</th><th>Total</th><th style="width:230px">Status</th></tr></thead>
+    <tbody>
+    {% for o in orders %}
+    <tr>
+      <td><b style="color:var(--maroon-800)">{{ o.order_number }}</b>
+          <div class="tiny muted">{{ o.placed_at|date:"d M Y, H:i" }}</div></td>
+      <td class="small">{{ o.user.username }}<div class="tiny muted">{{ o.shipping_state|default:"—" }}</div></td>
+      <td class="small">{{ o.items.count }}</td>
+      <td class="tiny muted">{{ o.courier|default:"—" }}<br>{{ o.tracking_number|default:"" }}</td>
+      <td style="font-weight:700">RM{{ o.total }}</td>
+      <td>
+        <form method="post" action="{% url 'manage:order_update' o.order_number %}" style="display:flex;gap:7px">{% csrf_token %}
+          <select name="status" style="border:1.5px solid var(--line-2);border-radius:7px;padding:6px 9px;font-size:12.5px;font-family:var(--sans)">
+            {% for key,label in statuses %}<option value="{{ key }}" {% if o.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-ghost btn-sm">Save</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="6" class="muted small" style="text-align:center;padding:40px">No orders matched.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

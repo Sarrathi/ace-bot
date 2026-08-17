@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Cart | DRAPE{% endblock %}
+{% block body %}
+<div class="wrap" style="padding:36px 24px 70px">
+  <h1 style="font-size:34px;margin-bottom:26px">Shopping bag</h1>
+
+  {% if items %}
+  <div class="page-split page-split-340">
+    <div class="panel panel-pad-0">
+      <div class="table-scroll"><table class="table">
+        <thead><tr><th>Item</th><th>Price</th><th style="width:150px">Qty</th><th>Total</th><th></th></tr></thead>
+        <tbody>
+        {% for i in items %}
+        <tr>
+          <td>
+            <div style="display:flex;gap:14px;align-items:center">
+              <div style="width:60px;height:76px;border-radius:8px;background:var(--grad-soft);
+                          display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">
+                {% if i.variant.product.photo %}
+                  <img src="{{ i.variant.product.photo }}" style="width:100%;height:100%;object-fit:cover;border-radius:8px">
+                {% else %}&#128085;{% endif %}
+              </div>
+              <div>
+                <a href="{% url 'store:product_detail' i.variant.product.slug %}">
+                  <div style="font-weight:600;font-size:14.5px">{{ i.variant.product.name }}</div>
+                </a>
+                <div class="tiny muted" style="margin-top:3px">Size {{ i.variant.size }} &middot; {{ i.variant.colour }}</div>
+              </div>
+            </div>
+          </td>
+          <td>RM{{ i.variant.product.price }}</td>
+          <td>
+            <form method="post" action="{% url 'store:cart_update' i.id %}"
+                  class="qty-form" data-max="{{ i.variant.stock }}">{% csrf_token %}
+              <div class="qty">
+                <button type="button" class="qty-btn" data-step="-1" aria-label="Decrease">&minus;</button>
+                <input name="quantity" value="{{ i.quantity }}" class="qty-input"
+                       inputmode="numeric" aria-label="Quantity">
+                <button type="button" class="qty-btn" data-step="1" aria-label="Increase">+</button>
+              </div>
+            </form>
+          </td>
+          <td style="font-weight:700;color:var(--maroon-800)">RM{{ i.line_total }}</td>
+          <td><a href="{% url 'store:cart_remove' i.id %}" class="tiny" style="color:var(--bad)">Remove</a></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="panel" style="position:sticky;top:92px">
+      <h3 style="font-size:19px;margin-bottom:18px">Order summary</h3>
+      <div style="display:flex;justify-content:space-between;margin-bottom:11px;font-size:14.5px">
+        <span class="muted">Subtotal</span><span style="font-weight:600">RM{{ cart.subtotal }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:11px;font-size:14.5px">
+        <span class="muted">Shipping</span><span class="small muted">calculated at checkout</span>
+      </div>
+      <hr class="divider">
+      <div style="display:flex;justify-content:space-between;margin-bottom:22px">
+        <span style="font-weight:700">Total</span>
+        <span style="font-weight:700;font-size:20px;color:var(--maroon-800)">RM{{ cart.subtotal }}</span>
+      </div>
+      <a href="{% url 'store:checkout' %}" class="btn btn-primary btn-block btn-lg">Proceed to checkout</a>
+      <a href="{% url 'store:product_list' %}" class="btn btn-ghost btn-block btn-sm" style="margin-top:10px">Continue shopping</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="panel" style="text-align:center;padding:80px 30px">
+    <div style="font-size:52px;margin-bottom:16px">&#128717;</div>
+    <h3 style="margin-bottom:9px">Your bag is empty</h3>
+    <p class="muted small" style="margin-bottom:26px">Find something you love. ACE BOT can help you pick a size.</p>
+    <a href="{% url 'store:product_list' %}" class="btn btn-primary btn-lg">Start shopping</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/cart.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,210 @@
+{% extends "admin/base.html" %}
+{% load i18n %}
+
+{% comment %}
+  DRAPE theme for the Django admin.
+
+  Django's admin is themed almost entirely through CSS custom properties, so
+  this file re-declares them in the DRAPE palette rather than shipping a
+  forked stylesheet. That keeps the admin fully upgradeable -- a Django
+  version bump changes the markup underneath us and the theme still applies.
+
+  The theme is deliberately forced to the light palette on every OS setting.
+  The admin's automatic dark mode was what made this page look like a
+  different product from the storefront and /manage/.
+{% endcomment %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | DRAPE{% endblock %}
+
+{% comment %}
+  Drop Django's dark_mode.css and theme.js entirely. The admin's automatic
+  dark mode is what made this page look like a different product from the
+  storefront; the palette below replaces it.
+{% endcomment %}
+{% block dark-mode-vars %}{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a href="{% url 'admin:index' %}">DRAPE<span>.</span> <em>Administration</em></a>
+</div>
+{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- palette -------------------------------------------------------
+   Declared four times over so the brand wins regardless of the OS theme or
+   the admin's own theme toggle. Same values in every block = one look. */
+:root,
+html[data-theme="light"],
+html[data-theme="dark"]{
+  --ace-grad:linear-gradient(135deg,#5E1533 0%,#A5265E 52%,#E97BA9 100%);
+
+  --primary:#A5265E;
+  --secondary:#5E1533;
+  --accent:#F3A9C7;
+  --primary-fg:#fff;
+
+  --body-fg:#241119;
+  --body-bg:#FEF8FA;
+  --body-quiet-color:#8E7C85;
+  --body-loud-color:#241119;
+
+  --header-color:#fff;
+  --header-branding-color:#F3A9C7;
+  --header-bg:#5E1533;
+  --header-link-color:#fff;
+
+  --breadcrumbs-fg:#5A4550;
+  --breadcrumbs-link-fg:#5E1533;
+  --breadcrumbs-bg:#FDE7F0;
+
+  --link-fg:#A5265E;
+  --link-hover-color:#5E1533;
+  --link-selected-fg:#DC4A8B;
+
+  --hairline-color:#F0E1E8;
+  --border-color:#E4D0DA;
+
+  --error-fg:#C0392B;
+  --message-success-bg:#E8F6EF;
+  --message-warning-bg:#FDF3E2;
+  --message-error-bg:#FDEDEC;
+
+  --darkened-bg:#FDF3F7;
+  --selected-bg:#FDE7F0;
+  --selected-row:#FDE7F0;
+
+  --button-fg:#fff;
+  --button-bg:#A5265E;
+  --button-hover-bg:#7C1D45;
+  --default-button-bg:#5E1533;
+  --default-button-hover-bg:#3F0C21;
+  --close-button-bg:#8E7C85;
+  --close-button-hover-bg:#5A4550;
+  --delete-button-bg:#C0392B;
+  --delete-button-hover-bg:#A32E22;
+
+  --object-tools-fg:#fff;
+  --object-tools-bg:#5E1533;
+  --object-tools-hover-bg:#3F0C21;
+
+  --font-family-primary:"Inter",-apple-system,"Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --body-fg:#241119; --body-bg:#FEF8FA; --body-loud-color:#241119;
+    --body-quiet-color:#8E7C85; --darkened-bg:#FDF3F7; --selected-bg:#FDE7F0;
+    --hairline-color:#F0E1E8; --border-color:#E4D0DA; --link-fg:#A5265E;
+  }
+}
+
+body{font-family:var(--font-family-primary);font-size:14px}
+
+/* ---------- header ---------- */
+#header{
+  background:var(--ace-grad);color:#fff;padding:16px 40px;
+  box-shadow:0 2px 14px rgba(94,21,51,.22);border:none;
+}
+#branding h1,#site-name{margin:0;font-weight:700}
+#site-name a{
+  font-family:"Playfair Display",Georgia,serif;font-size:22px;color:#fff;
+  letter-spacing:.01em;text-decoration:none;
+}
+#site-name span{color:#F3A9C7}
+#site-name em{
+  font-family:var(--font-family-primary);font-style:normal;font-size:12px;
+  font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+  color:rgba(255,255,255,.72);margin-left:9px;vertical-align:middle;
+}
+#user-tools{font-size:12.5px;color:rgba(255,255,255,.8);text-transform:none;letter-spacing:0}
+#user-tools a{color:#fff;border-bottom:1px solid rgba(255,255,255,.4)}
+#user-tools a:hover{color:#F9CEDF;border-bottom-color:#F9CEDF}
+/* The theme toggle is meaningless once the palette is forced. */
+button.theme-toggle,.theme-toggle{display:none!important}
+
+/* ---------- breadcrumbs ---------- */
+div.breadcrumbs{
+  background:var(--breadcrumbs-bg);color:var(--breadcrumbs-fg);
+  padding:11px 40px;font-size:12.5px;border:none;
+}
+div.breadcrumbs a{color:var(--breadcrumbs-link-fg);font-weight:500}
+
+/* ---------- headings ---------- */
+#content h1,#content h2,.dashboard #content h1,h1,h2.subtitle{
+  font-family:"Playfair Display",Georgia,serif;font-weight:600;color:#241119;
+  letter-spacing:-.01em;
+}
+#content-main h1{font-size:26px}
+
+/* ---------- module cards ---------- */
+.module{
+  background:#fff;border:1px solid var(--hairline-color);border-radius:14px;
+  overflow:hidden;box-shadow:0 1px 3px rgba(94,21,51,.07);margin-bottom:20px;
+}
+.module h2,.module caption,.inline-group h2{
+  background:var(--ace-grad);color:#fff;font-size:12px;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;padding:12px 18px;
+  font-family:var(--font-family-primary);
+}
+.module table{border:none}
+.module th,.module td{border-bottom:1px solid var(--hairline-color);padding:11px 18px}
+.module tr:last-child th,.module tr:last-child td{border-bottom:none}
+#content-related .module h2{border-radius:0}
+
+/* ---------- links & rows ---------- */
+a:link,a:visited{color:var(--link-fg)}
+a:hover,a:focus{color:var(--link-hover-color)}
+#changelist table thead th{
+  background:#FDF3F7;color:#5A4550;font-size:11.5px;letter-spacing:.06em;
+  text-transform:uppercase;border-bottom:1px solid var(--border-color);
+}
+#changelist tbody tr:hover{background:#FDF8FA}
+.row1,.row2{background:#fff}
+
+/* ---------- buttons ---------- */
+.button,input[type=submit],input[type=button],.submit-row input,a.button{
+  background:var(--button-bg);color:#fff;border:none;border-radius:100px;
+  padding:9px 20px;font-weight:600;font-size:13.5px;transition:.18s;
+  font-family:var(--font-family-primary);
+}
+.button:hover,input[type=submit]:hover,.submit-row input:hover,a.button:hover{
+  background:var(--button-hover-bg);transform:translateY(-1px);
+}
+.submit-row input.default{background:var(--ace-grad);box-shadow:0 4px 14px rgba(165,38,94,.28)}
+.submit-row input.default:hover{box-shadow:0 8px 22px rgba(165,38,94,.36)}
+.submit-row{
+  background:#fff;border:1px solid var(--hairline-color);border-radius:14px;padding:14px 18px;
+}
+.object-tools a{border-radius:100px;font-size:11.5px;letter-spacing:.06em;padding:6px 15px}
+.deletelink{background:var(--delete-button-bg)!important;border-radius:100px!important}
+
+/* ---------- forms ---------- */
+input[type=text],input[type=password],input[type=email],input[type=url],
+input[type=number],textarea,select,.vTextField{
+  border:1.5px solid var(--border-color);border-radius:9px;padding:9px 12px;
+  font-family:var(--font-family-primary);font-size:14px;background:#fff;color:#241119;
+}
+input:focus,textarea:focus,select:focus{
+  border-color:#E97BA9;box-shadow:0 0 0 3px #FDE7F0;outline:none;
+}
+fieldset.module{padding-bottom:6px}
+
+/* ---------- messages ---------- */
+ul.messagelist li{border-radius:9px;font-size:13.5px;padding:12px 16px 12px 42px;border:none}
+ul.messagelist li.success{background:var(--message-success-bg);color:#1E8A5F}
+ul.messagelist li.warning{background:var(--message-warning-bg);color:#C77A11}
+ul.messagelist li.error{background:var(--message-error-bg);color:#C0392B}
+
+/* ---------- sidebar & misc ---------- */
+#nav-sidebar{background:#fff;border-right:1px solid var(--hairline-color)}
+#nav-sidebar .current-model{background:var(--selected-bg)}
+.paginator{border-top:1px solid var(--hairline-color);background:#fff;padding:12px 18px}
+#footer{background:none}
+#content{padding:24px 40px}
+.dashboard #content{max-width:1280px}
+</style>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

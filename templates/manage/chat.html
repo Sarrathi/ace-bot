@@ -1,0 +1,90 @@
+{% extends "manage/base.html" %}
+{% block title %}Chat Analytics{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div><h1>ACE BOT analytics</h1>
+    <p class="muted small" style="margin:4px 0 0">{{ total }} logged turns. Export from
+      <a href="/admin/chatbot/chatlog/" style="color:var(--pink-500)">Django admin</a> for Excel.</p></div>
+  <a href="/admin/chatbot/chatlog/" class="btn btn-primary btn-sm">Export CSV</a>
+</div>
+
+<div class="grid grid-3" style="margin-bottom:24px">
+  <div class="stat"><div class="stat-label">Total turns</div>
+    <div class="stat-value">{{ total }}</div><div class="stat-sub">User message + bot reply</div></div>
+  <div class="stat"><div class="stat-label">Sessions</div>
+    <div class="stat-value">{{ sessions|length }}</div><div class="stat-sub">Distinct conversations shown</div></div>
+  <div class="stat"><div class="stat-label">Errors</div>
+    <div class="stat-value">{{ errors }}</div><div class="stat-sub">Turns that hit a problem</div></div>
+</div>
+
+{% if tools %}
+<div class="panel" style="margin-bottom:24px">
+  <div class="card-title">Tool call distribution</div>
+  <div class="card-sub">Which database functions the assistant chose when answering.</div>
+  <div style="display:flex;flex-direction:column;gap:11px">
+    {% for name,count in tools %}
+    <div style="display:grid;grid-template-columns:200px 1fr 44px;gap:14px;align-items:center">
+      <code style="font-size:12.5px;color:var(--maroon-800)">{{ name }}</code>
+      <div class="bar-track"><div class="bar-fill" style="width:{% widthratio count tool_max 100 %}%"></div></div>
+      <span class="tiny muted" style="text-align:right">{{ count }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div style="display:flex;gap:10px;margin-bottom:16px">
+  <a href="?" class="btn {% if not mode %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">All</a>
+  <a href="?mode=text" class="btn {% if mode == 'text' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Text only</a>
+  <a href="?mode=voice" class="btn {% if mode == 'voice' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Voice only</a>
+</div>
+
+<div class="panel panel-pad-0" style="margin-bottom:24px">
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>When</th><th>Mode</th><th style="width:26%">Customer said</th><th style="width:32%">ACE BOT replied</th><th>Tools</th><th>Speed</th><th>Rated</th></tr></thead>
+    <tbody>
+    {% for l in logs %}
+    <tr>
+      <td class="tiny muted" style="white-space:nowrap">{{ l.created_at|date:"d M H:i" }}</td>
+      <td>{% if l.input_mode == 'voice' %}<span class="pill pill-shipped">&#127908; Voice</span>
+          {% else %}<span class="pill pill-paid">Text</span>{% endif %}</td>
+      <td class="small">{{ l.user_message|truncatechars:90 }}</td>
+      <td class="small muted">{{ l.bot_response|truncatechars:110 }}</td>
+      <td class="tiny"><code style="color:var(--maroon-800)">{{ l.tools_called|join:", "|default:"—" }}</code></td>
+      <td class="tiny" style="white-space:nowrap">
+        {% if l.response_time_ms %}
+          <span style="color:{% if l.response_time_ms < 1500 %}var(--ok){% elif l.response_time_ms < 4000 %}var(--warn){% else %}var(--bad){% endif %};font-weight:700">
+            {{ l.response_time_ms }}ms</span>
+        {% else %}—{% endif %}
+      </td>
+      <td>{% if l.was_helpful == True %}&#128077;{% elif l.was_helpful == False %}&#128078;{% else %}<span class="muted tiny">—</span>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="muted small" style="text-align:center;padding:44px">
+      No conversations logged yet. Open the storefront and talk to ACE BOT.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="panel panel-pad-0">
+  <div style="padding:24px 24px 0">
+    <div class="card-title">Support tickets</div>
+    <div class="card-sub">Created by the bot when no tool could answer. This is the escalation path.</div>
+  </div>
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>#</th><th>Summary</th><th>Customer</th><th>Status</th><th>Raised</th></tr></thead>
+    <tbody>
+    {% for t in tickets %}
+    <tr>
+      <td class="tiny muted">{{ t.id }}</td>
+      <td class="small">{{ t.summary }}</td>
+      <td class="small">{{ t.user.username|default:"guest" }}</td>
+      <td><span class="pill {% if t.status == 'open' %}pill-pending{% elif t.status == 'resolved' %}pill-delivered{% else %}pill-shipped{% endif %}">{{ t.get_status_display }}</span></td>
+      <td class="tiny muted">{{ t.created_at|date:"d M H:i" }}</td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="muted small" style="text-align:center;padding:34px">No tickets raised.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

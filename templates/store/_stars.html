@@ -1,0 +1,2 @@
+{% comment %}Star row. Expects `value` (int 0-5) and optional `cls`.{% endcomment %}
+<span class="stars {{ cls }}">{% for i in "12345" %}{% if forloop.counter <= value %}★{% else %}<span class="off">★</span>{% endif %}{% endfor %}</span>

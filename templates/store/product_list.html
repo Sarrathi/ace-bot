@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}Shop | DRAPE{% endblock %}
+{% block body %}
+
+<style>
+  /* ---------- filter bar ----------
+     Moved out of the sidebar and across the top. Two reasons that are worth
+     stating in the report: the grid gets the full page width (four products
+     per row instead of three, so less scrolling to the same result), and the
+     controls sit on one line where they can be read as a sentence -- category,
+     size, price, who it's for -- rather than a tall stack you scan down. */
+  .filter-bar{
+    background:#fff;border-bottom:1px solid var(--line);
+    /* 73px = .nav-in height (72) + its 1px border. The nav is sticky at 0 and
+       sits at z-index 900, so this parks directly beneath it. */
+    position:sticky;top:73px;z-index:800;box-shadow:0 1px 3px rgba(94,21,51,.05);
+  }
+  .filter-row{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:14px 24px;max-width:1280px;margin:0 auto;
+  }
+  .filter-row .grp{display:flex;align-items:center;gap:7px}
+  .filter-row .lbl{
+    font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-45);white-space:nowrap;
+  }
+
+  .fnum{
+    border:1.5px solid var(--line-2);border-radius:100px;padding:8px 15px;
+    font-size:13.5px;font-family:var(--sans);background:#fff;color:var(--ink);
+    outline:none;transition:.16s;width:104px;
+  }
+  .fnum:hover{border-color:var(--pink-300)}
+  .fnum:focus{border-color:var(--pink-400);box-shadow:0 0 0 3px var(--pink-100)}
+  .fnum.on{border-color:var(--pink-500);background:var(--pink-100);font-weight:600;color:var(--maroon-800)}
+
+  .filter-spacer{flex:1}
+  .count{font-size:13px;color:var(--ink-45);white-space:nowrap}
+
+  /* ---------- active filter chips ---------- */
+  .active-row{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:0 24px 13px;max-width:1280px;margin:0 auto;
+  }
+  .chip-x{
+    display:inline-flex;align-items:center;gap:7px;background:var(--pink-100);
+    border:1px solid var(--pink-200);color:var(--maroon-800);border-radius:100px;
+    padding:5px 8px 5px 13px;font-size:12.5px;font-weight:600;cursor:pointer;
+    font-family:var(--sans);transition:.15s;
+  }
+  .chip-x:hover{background:var(--pink-200);border-color:var(--pink-400)}
+  .chip-x b{font-weight:700}
+  .chip-x i{
+    font-style:normal;display:inline-flex;align-items:center;justify-content:center;
+    width:17px;height:17px;border-radius:50%;background:rgba(165,38,94,.16);
+    font-size:11px;line-height:1;
+  }
+  .clear-all{
+    font-size:12.5px;color:var(--ink-45);background:none;border:none;cursor:pointer;
+    text-decoration:underline;text-underline-offset:3px;font-family:var(--sans);padding:5px;
+  }
+  .clear-all:hover{color:var(--pink-500)}
+
+  .ask-size{
+    display:inline-flex;align-items:center;gap:7px;background:var(--grad-soft);
+    border:none;border-radius:100px;padding:8px 15px;font-size:12.5px;font-weight:600;
+    color:var(--maroon-800);cursor:pointer;font-family:var(--sans);transition:.16s;
+    white-space:nowrap;
+  }
+  .ask-size:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(165,38,94,.18)}
+
+  /* ---------- mobile ---------- */
+  .filter-toggle{display:none}
+  @media(max-width:860px){
+    .filter-toggle{
+      display:flex;align-items:center;justify-content:space-between;width:100%;
+      background:none;border:none;padding:13px 24px;cursor:pointer;
+      font-family:var(--sans);font-size:14px;font-weight:600;color:var(--ink);
+    }
+    .filter-row{display:none;padding-top:0}
+    .filter-bar.open .filter-row{display:flex}
+    .filter-row .grp{width:100%;justify-content:space-between}
+    .filter-row .fdrop,.filter-row .fnum{flex:1}
+    .filter-row .fdrop-btn{width:100%;justify-content:space-between}
+    .filter-spacer,.filter-row .count{display:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .ask-size:hover{transform:none}
+  }
+</style>
+
+<div class="wrap" style="padding:24px 24px 16px">
+  <div class="tiny muted">
+    <a href="{% url 'store:home' %}">Home</a> / Shop
+    {% if selected.q %}/ "{{ selected.q }}"{% endif %}
+  </div>
+  <h1 style="font-size:34px;margin:10px 0 0">
+    {% if selected.q %}Results for "{{ selected.q }}"{% else %}All products{% endif %}
+  </h1>
+</div>
+
+<div class="filter-bar" id="filter-bar">
+  <button type="button" class="filter-toggle" id="filter-toggle">
+    <span>Filters &amp; sorting</span>
+    <span class="muted small">{{ products|length }} item{{ products|length|pluralize }}</span>
+  </button>
+
+  <form method="get" id="filter-form" class="filter-row">
+    <input type="hidden" name="q" value="{{ selected.q }}">
+    <input type="hidden" name="promo" value="{{ selected.promo }}">
+
+    <div class="grp">
+      <span class="lbl">Category</span>
+      <select class="{% if selected.category %}on{% endif %}" name="category" aria-label="Category">
+          <option value="">All</option>
+          {% for c in categories %}
+          <option value="{{ c.slug }}" {% if selected.category == c.slug %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+    </div>
+
+    <div class="grp">
+      <span class="lbl">Size</span>
+      <div class="sizes">
+        {% for s in sizes %}
+        <label>
+          <input type="radio" name="size" value="{{ s }}" {% if selected.size == s %}checked{% endif %}>
+          <span>{{ s }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="grp">
+      <span class="lbl">Under RM</span>
+      <input name="max_price" class="fnum {% if selected.max_price %}on{% endif %}"
+             value="{{ selected.max_price }}" placeholder="Any" inputmode="numeric"
+             aria-label="Maximum price in Ringgit">
+    </div>
+
+    <div class="grp">
+      <span class="lbl">For</span>
+      <select class="{% if selected.gender %}on{% endif %}" name="gender" aria-label="Who it's for">
+          <option value="">Everyone</option>
+          <option value="W" {% if selected.gender == 'W' %}selected{% endif %}>Women</option>
+          <option value="M" {% if selected.gender == 'M' %}selected{% endif %}>Men</option>
+          <option value="U" {% if selected.gender == 'U' %}selected{% endif %}>Unisex</option>
+        </select>
+    </div>
+
+    <div class="grp">
+      <span class="lbl">Sort</span>
+      <select class="{% if selected.sort %}on{% endif %}" name="sort" aria-label="Sort by">
+          <option value="">Featured</option>
+          <option value="price_low" {% if selected.sort == 'price_low' %}selected{% endif %}>Price: low to high</option>
+          <option value="price_high" {% if selected.sort == 'price_high' %}selected{% endif %}>Price: high to low</option>
+          <option value="newest" {% if selected.sort == 'newest' %}selected{% endif %}>Newest first</option>
+        </select>
+    </div>
+
+    {# Only used if JavaScript is off -- otherwise every control auto-applies. #}
+    <noscript><button class="btn btn-primary btn-sm">Apply</button></noscript>
+  </form>
+
+  {% comment %}
+    Second row: what's applied on the left, context on the right. Keeping the
+    count and the ACE BOT prompt out of the control row stops them wrapping
+    into the middle of it once five filters are on screen.
+  {% endcomment %}
+  <div class="active-row">
+    {% if selected.q %}
+      <button class="chip-x" data-clear="q">Search: <b>{{ selected.q }}</b> <i>&times;</i></button>
+    {% endif %}
+    {% if selected.category %}
+      {% for c in categories %}{% if c.slug == selected.category %}
+      <button class="chip-x" data-clear="category"><b>{{ c.name }}</b> <i>&times;</i></button>
+      {% endif %}{% endfor %}
+    {% endif %}
+    {% if selected.size %}
+      <button class="chip-x" data-clear="size">Size <b>{{ selected.size }}</b> <i>&times;</i></button>
+    {% endif %}
+    {% if selected.max_price %}
+      <button class="chip-x" data-clear="max_price">Under <b>RM{{ selected.max_price }}</b> <i>&times;</i></button>
+    {% endif %}
+    {% if selected.gender %}
+      <button class="chip-x" data-clear="gender">
+        <b>{% if selected.gender == 'W' %}Women{% elif selected.gender == 'M' %}Men{% else %}Unisex{% endif %}</b> <i>&times;</i>
+      </button>
+    {% endif %}
+    {% if selected.sort %}
+      <button class="chip-x" data-clear="sort">
+        <b>{% if selected.sort == 'price_low' %}Price: low to high{% elif selected.sort == 'price_high' %}Price: high to low{% else %}Newest first{% endif %}</b> <i>&times;</i>
+      </button>
+    {% endif %}
+
+    {% if selected.category or selected.size or selected.max_price or selected.gender or selected.sort or selected.q %}
+      <a href="{% url 'store:product_list' %}" class="clear-all">Clear all</a>
+    {% endif %}
+
+    <div class="filter-spacer"></div>
+
+    <span class="count">{{ products|length }} item{{ products|length|pluralize }}</span>
+    <button type="button" class="ask-size" onclick="aceAsk('what size should I get?')">
+      &#128172; Not sure of your size?
+    </button>
+  </div>
+</div>
+
+<div class="wrap" style="padding:28px 24px 60px">
+  {% if products %}
+    <div class="grid grid-4">
+      {% for p in products %}{% include "store/_card.html" %}{% endfor %}
+    </div>
+  {% else %}
+    <div class="panel" style="text-align:center;padding:70px 30px">
+      <div style="font-size:44px;margin-bottom:14px">&#128533;</div>
+      <h3 style="margin-bottom:8px">Nothing matched those filters</h3>
+      <p class="muted small" style="margin-bottom:22px">Try widening your search, or ask ACE BOT to find something.</p>
+      <a href="{% url 'store:product_list' %}" class="btn btn-outline">Clear filters</a>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById("filter-form");
+  if (!form) { return; }
+
+  /* Selects are enhanced site-wide by dropdown.js, which fires a real
+     change event -- so this one handler covers all three of them. */
+  form.querySelectorAll("select").forEach(function (el) {
+    el.addEventListener("change", function () { form.submit(); });
+  });
+
+  var price = form.querySelector('[name="max_price"]');
+  price.addEventListener("change", function () { form.submit(); });
+  price.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); form.submit(); }
+  });
+
+  /* Clicking the size that is already selected turns it off. */
+  form.querySelectorAll('.sizes input[type="radio"]').forEach(function (radio) {
+    radio.addEventListener("click", function (e) {
+      if (radio.dataset.was === "1") {
+        radio.checked = false;
+      }
+      form.submit();
+    });
+    radio.dataset.was = radio.checked ? "1" : "0";
+  });
+
+  /* Removing one chip clears just that field and re-runs the search. */
+  document.querySelectorAll("[data-clear]").forEach(function (btn) {
+    btn.onclick = function () {
+      if (btn.dataset.clear === "size") {
+        form.querySelectorAll(".sizes input").forEach(function (r) { r.checked = false; });
+      } else {
+        var field = form.querySelector('[name="' + btn.dataset.clear + '"]');
+        // Selects reset to their first option (the "All"/"Everyone" entry),
+        // which is the empty value; text inputs just blank out.
+        if (field) { field.value = ""; }
+      }
+      form.submit();
+    };
+  });
+
+  var toggle = document.getElementById("filter-toggle");
+  toggle.onclick = function () {
+    document.getElementById("filter-bar").classList.toggle("open");
+  };
+})();
+</script>
+{% include "store/_recent.html" %}
+{% endblock %}

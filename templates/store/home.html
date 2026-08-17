@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block body %}
+
+<!-- HERO -->
+<section style="background:var(--grad);color:#fff;position:relative;overflow:hidden">
+  <div style="position:absolute;inset:0;opacity:.13;
+    background:radial-gradient(circle at 78% 28%,#fff 0,transparent 42%),
+               radial-gradient(circle at 12% 82%,#fff 0,transparent 38%)"></div>
+
+  <div class="wrap hero-grid" style="position:relative;padding:76px 24px 84px">
+    <div>
+      <div class="eyebrow" style="color:var(--pink-200)">New Season 2026</div>
+      <h1 style="font-size:56px;line-height:1.06;margin-bottom:20px">
+        Clothes that<br>actually fit you.
+      </h1>
+      <p style="font-size:16.5px;color:rgba(255,255,255,.88);margin-bottom:32px;max-width:440px;line-height:1.7">
+        Save your measurements once. Then ask ACE BOT by typing or by voice,
+        and get a real size recommendation for every single item.
+      </p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:34px">
+        <a href="{% url 'store:product_list' %}" class="btn btn-lg" style="background:#fff;color:var(--maroon-800)">
+          Shop the collection
+        </a>
+        <button onclick="aceAsk('what size should I get?')" class="btn btn-lg"
+          style="background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.4)">
+          Ask ACE BOT
+        </button>
+      </div>
+      <div style="display:flex;gap:30px;flex-wrap:wrap">
+        <div><div style="font-family:var(--serif);font-size:26px;font-weight:700">44</div>
+          <div style="font-size:12px;opacity:.78;letter-spacing:.05em">Products</div></div>
+        <div><div style="font-family:var(--serif);font-size:26px;font-weight:700">8</div>
+          <div style="font-size:12px;opacity:.78;letter-spacing:.05em">Categories</div></div>
+        <div><div style="font-family:var(--serif);font-size:26px;font-weight:700">24/7</div>
+          <div style="font-size:12px;opacity:.78;letter-spacing:.05em">AI assistant</div></div>
+      </div>
+    </div>
+
+    <!-- product collage -->
+    <div class="hero-collage">
+      {% for p in hero_shots %}
+      <a href="{% url 'store:product_detail' p.slug %}" class="hero-tile hero-tile-{{ forloop.counter }}">
+        <img src="{{ p.photo }}" alt="{{ p.name }}" loading="lazy">
+        <span class="hero-tag">{{ p.name|truncatechars:22 }}<b>RM{{ p.price }}</b></span>
+      </a>
+      {% endfor %}
+      <div class="hero-badge">
+        <span style="font-size:20px">&#128172;</span>
+        <div>
+          <b>"Will this fit me?"</b>
+          <span>Ask on any product</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST STRIP -->
+<div style="background:#fff;border-bottom:1px solid var(--line)">
+  <div class="wrap" style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:26px 24px;text-align:center">
+    <div><div style="font-size:20px">&#128666;</div><div class="small" style="font-weight:600;margin-top:5px">Free over RM250</div></div>
+    <div><div style="font-size:20px">&#8634;</div><div class="small" style="font-weight:600;margin-top:5px">14-day returns</div></div>
+    <div><div style="font-size:20px">&#128172;</div><div class="small" style="font-weight:600;margin-top:5px">AI size advice</div></div>
+    <div><div style="font-size:20px">&#127908;</div><div class="small" style="font-weight:600;margin-top:5px">Voice shopping</div></div>
+  </div>
+</div>
+
+{% if promotions %}
+<div style="background:var(--pink-100)">
+  <div class="wrap" style="padding:16px 24px;display:flex;gap:26px;flex-wrap:wrap;justify-content:center">
+    {% for p in promotions %}
+    <div style="font-size:13.5px;color:var(--maroon-800)">
+      <b style="letter-spacing:.06em">{{ p.code }}</b> &middot; {{ p.title }}
+      <span style="color:var(--pink-500);font-weight:700">{{ p.percent_off }}% off</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- CATEGORIES -->
+<section class="section wrap">
+  <div class="section-head">
+    <div class="eyebrow">Browse</div>
+    <h2>Shop by category</h2>
+    <p>Apparel comes with a full size chart, so ACE BOT can size it for you.</p>
+  </div>
+  <div class="grid grid-4">
+    {% for c in categories %}
+    <a href="{% url 'store:product_list' %}?category={{ c.slug }}" class="card cat-card">
+      <div class="card-img" style="aspect-ratio:1/1">
+        {% if c.cover %}
+          <img src="{{ c.cover }}" alt="{{ c.name }}" loading="lazy">
+        {% else %}
+          <div class="ph ph-{{ c.slug }}"></div>
+        {% endif %}
+        <span class="cat-label">
+          <b>{{ c.name }}</b>
+          <span>{{ c.products.count }} item{{ c.products.count|pluralize }}{% if c.size_system == 'one_size' %} &middot; one size{% elif c.size_system == 'footwear' %} &middot; UK sizes{% endif %}</span>
+        </span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- FEATURED -->
+<section class="section" style="background:#fff">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Handpicked</div>
+      <h2>Featured this week</h2>
+      <p>Fresh arrivals across every category.</p>
+    </div>
+    <div class="grid grid-4">
+      {% for p in featured %}{% include "store/_card.html" %}{% empty %}
+        <p class="muted">No products yet. Run <code>python manage.py seed_data</code>.</p>
+      {% endfor %}
+    </div>
+    <div style="text-align:center;margin-top:42px">
+      <a href="{% url 'store:product_list' %}" class="btn btn-outline btn-lg">View all products</a>
+    </div>
+  </div>
+</section>
+
+<!-- ACE BOT FEATURE -->
+<section class="section wrap">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center">
+    <div>
+      <div class="eyebrow">Your personal assistant</div>
+      <h2 style="font-size:40px;margin-bottom:18px">Never guess<br>your size again.</h2>
+      <p style="color:var(--ink-70);font-size:15.5px;line-height:1.85;margin-bottom:26px">
+        Save your chest, waist and hip measurements once. ACE BOT compares them
+        against each product's own size chart and tells you exactly which size
+        to order, and why.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:30px">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="color:var(--pink-500);font-weight:700">&#10003;</span>
+          <span class="small">Size recommendations from your real measurements</span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="color:var(--pink-500);font-weight:700">&#10003;</span>
+          <span class="small">Track orders, delivery and returns by asking</span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="color:var(--pink-500);font-weight:700">&#10003;</span>
+          <span class="small">Outfit pairing: "what goes with this?"</span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="color:var(--pink-500);font-weight:700">&#10003;</span>
+          <span class="small">Speak instead of typing, and hear the reply</span>
+        </div>
+      </div>
+      <a href="{% url 'store:profile' %}" class="btn btn-primary">Save my measurements</a>
+    </div>
+
+    <div class="panel" style="background:var(--grad);padding:34px;border-radius:20px">
+      <div style="background:#fff;border-radius:14px;overflow:hidden;box-shadow:var(--shadow-lg)">
+        <div style="background:var(--maroon-800);color:#fff;padding:13px 18px;font-weight:600;font-size:14px">
+          ACE BOT
+        </div>
+        <div style="padding:18px;display:flex;flex-direction:column;gap:11px;background:var(--blush)">
+          <div style="align-self:flex-end;background:var(--grad);color:#fff;padding:10px 14px;border-radius:14px 14px 3px 14px;font-size:13.5px;max-width:82%">
+            will the oxford shirt fit me?
+          </div>
+          <div style="align-self:flex-start;background:#fff;padding:10px 14px;border-radius:14px 14px 14px 3px;font-size:13.5px;max-width:88%;box-shadow:var(--shadow-sm);line-height:1.6">
+            Based on your saved chest of 98cm, I'd go with <b>size L</b>.
+            L covers 98&ndash;103cm on this shirt. M would be tight across the chest.
+          </div>
+          <div style="align-self:flex-end;background:var(--grad);color:#fff;padding:10px 14px;border-radius:14px 14px 3px 14px;font-size:13.5px">
+            is it in stock?
+          </div>
+          <div style="align-self:flex-start;background:#fff;padding:10px 14px;border-radius:14px 14px 14px 3px;font-size:13.5px;box-shadow:var(--shadow-sm)">
+            Yes, 7 left in L, black.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

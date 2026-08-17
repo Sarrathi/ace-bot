@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}My profile | DRAPE{% endblock %}
+{% block body %}
+<div class="wrap" style="padding:36px 24px 70px">
+  <h1 style="font-size:34px;margin-bottom:6px">My profile</h1>
+  <p class="muted small" style="margin-bottom:30px">
+    ACE BOT uses these measurements to recommend sizes. Only you can see them.
+  </p>
+
+  <div class="page-split page-split-320">
+    <form method="post" class="panel">{% csrf_token %}
+
+      <h3 style="font-size:18px;margin-bottom:4px">Your details</h3>
+      <p class="tiny muted" style="margin-bottom:22px">
+        How ACE BOT addresses you, and where your order updates go.
+      </p>
+
+      <div class="field">
+        <label for="id_first_name">Nickname</label>
+        <input name="first_name" id="id_first_name" value="{{ user.first_name }}"
+               autocomplete="nickname" placeholder="What should we call you?">
+        <div class="hint">How ACE BOT and your order confirmations address you</div>
+      </div>
+
+      <div class="field">
+        <label for="id_email">Email</label>
+        <input type="email" name="email" id="id_email" value="{{ user.email }}"
+               autocomplete="email" placeholder="you@example.com">
+        <div class="hint">
+          {% if user.email %}
+            You sign in with this. Order updates and password resets go here.
+          {% else %}
+            <b style="color:var(--bad)">Add one</b>: without an email you
+            cannot reset your password if you forget it.
+          {% endif %}
+        </div>
+      </div>
+
+      <hr class="divider">
+      <h3 style="font-size:18px;margin-bottom:4px">Body measurements</h3>
+      <p class="tiny muted" style="margin-bottom:22px">In centimetres. Measure over light clothing.</p>
+
+      {% comment %}
+        Placeholders read "e.g. 98", never a bare "98". A bare number is
+        indistinguishable from a saved value at a glance, and customers
+        reasonably assumed their measurements were already stored when they
+        were not. The .missing class marks an empty required box so the gap
+        is visible without having to compare text colours.
+      {% endcomment %}
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+        <div class="field">
+          <label>Chest</label>
+          <input name="chest_cm" value="{{ profile.chest_cm|default:'' }}"
+                 inputmode="numeric" placeholder="e.g. 98"
+                 class="{% if not profile.chest_cm %}missing{% endif %}">
+          <div class="hint">Fullest part</div>
+        </div>
+        <div class="field">
+          <label>Waist</label>
+          <input name="waist_cm" value="{{ profile.waist_cm|default:'' }}"
+                 inputmode="numeric" placeholder="e.g. 86"
+                 class="{% if not profile.waist_cm %}missing{% endif %}">
+          <div class="hint">Natural waist</div>
+        </div>
+        <div class="field">
+          <label>Hip</label>
+          <input name="hip_cm" value="{{ profile.hip_cm|default:'' }}"
+                 inputmode="numeric" placeholder="e.g. 100"
+                 class="{% if not profile.hip_cm %}missing{% endif %}">
+          <div class="hint">Widest point</div>
+        </div>
+      </div>
+
+      {% if not profile.has_measurements %}
+      <div class="alert alert-warning" style="margin:14px 0 0;font-size:13px">
+        <b>Chest, waist and hip are empty.</b> The faint numbers above are
+        examples, not your measurements. ACE BOT cannot size clothing for you
+        until all three are filled in and saved.
+      </div>
+      {% endif %}
+
+      <hr class="divider">
+      <h3 style="font-size:18px;margin-bottom:18px">Other details</h3>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+        <div class="field"><label>Height (cm)</label><input name="height_cm" value="{{ profile.height_cm|default:'' }}" inputmode="numeric" placeholder="e.g. 175"></div>
+        <div class="field"><label>Weight (kg)</label><input name="weight_kg" value="{{ profile.weight_kg|default:'' }}" inputmode="numeric" placeholder="e.g. 70"></div>
+        <div class="field"><label>Shoe size (UK)</label><input name="shoe_size_uk" value="{{ profile.shoe_size_uk|default:'' }}" placeholder="e.g. 9"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="field">
+          <label>Preferred fit</label>
+          <select name="preferred_fit">
+            {% for value,label in fit_choices %}
+            <option value="{{ value }}" {% if profile.preferred_fit == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <div class="hint">Changes how the bot sizes you on borderline fits</div>
+        </div>
+        <div class="field">
+          <label>State</label>
+          <select name="state">
+            <option value="">Choose&hellip;</option>
+            {% for s in states %}<option value="{{ s }}" {% if profile.state == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+          </select>
+          <div class="hint">Used for shipping quotes</div>
+        </div>
+      </div>
+
+      <div class="field"><label>Phone</label><input name="phone" value="{{ profile.phone }}"></div>
+
+      <button class="btn btn-primary btn-lg" style="margin-top:8px">Save profile</button>
+    </form>
+
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="panel" style="background:var(--grad);color:#fff">
+        <div style="font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin-bottom:12px">
+          Sizing status
+        </div>
+        {% if profile.has_measurements %}
+          <div style="font-size:36px;margin-bottom:8px">&#10003;</div>
+          <div style="font-weight:600;margin-bottom:6px">You're all set</div>
+          <p style="font-size:13px;opacity:.9;line-height:1.65;margin:0 0 16px">
+            ACE BOT can size any product for you. Open it on a product page and
+            ask &ldquo;will this fit me?&rdquo;
+          </p>
+          <button onclick="aceAsk('what size should I get?')" class="btn btn-sm btn-block"
+                  style="background:#fff;color:var(--maroon-800)">Try it now</button>
+        {% else %}
+          <div style="font-size:36px;margin-bottom:8px">&#9888;</div>
+          <div style="font-weight:600;margin-bottom:6px">Measurements missing</div>
+          <p style="font-size:13px;opacity:.9;line-height:1.65;margin:0">
+            Fill in chest, waist and hip so ACE BOT can recommend sizes.
+          </p>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <div style="font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-45);margin-bottom:14px">
+          Account
+        </div>
+        <div class="small" style="line-height:2">
+          <div><span class="muted">Nickname</span> &middot;
+            <b>{{ user.first_name|default:"not set" }}</b></div>
+          <div><span class="muted">Email</span> &middot;
+            {% if user.email %}{{ user.email }}
+            {% else %}<b style="color:var(--bad)">not set</b>{% endif %}</div>
+          <div><span class="muted">Orders</span> &middot; {{ user.orders.count }}</div>
+        </div>
+
+        {% if not user.email %}
+        <div class="alert alert-warning" style="margin:14px 0 0;font-size:12.5px">
+          No email on file. Password reset won't work until you add one above.
+        </div>
+        {% endif %}
+
+        <a href="{% url 'store:order_history' %}" class="btn btn-ghost btn-sm btn-block" style="margin-top:16px">View my orders</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

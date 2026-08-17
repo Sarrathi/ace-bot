@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Checkout | DRAPE{% endblock %}
+{% block body %}
+<div class="wrap" style="padding:36px 24px 70px">
+  <h1 style="font-size:34px;margin-bottom:8px">Checkout</h1>
+  <p class="muted small" style="margin-bottom:28px">Almost there. Just delivery details.</p>
+
+  <div class="page-split page-split-360">
+    <form method="post" class="panel">{% csrf_token %}
+      <h3 style="font-size:19px;margin-bottom:20px">Delivery details</h3>
+
+      <div class="field">
+        <label>Recipient name</label>
+        <input name="recipient_name" value="{{ user.get_full_name|default:user.username }}" required>
+      </div>
+      <div class="field">
+        <label>Delivery address</label>
+        <textarea name="address" rows="3" required placeholder="Street, city, postcode"></textarea>
+      </div>
+      <div class="field">
+        <label>State</label>
+        <select name="state" required>
+          <option value="">Choose your state&hellip;</option>
+          {% for r in rates %}
+          <option value="{{ r.state }}" {% if profile.state == r.state %}selected{% endif %}>
+            {{ r.state }} &middot; RM{{ r.cost }} ({{ r.min_days }}&ndash;{{ r.max_days }} working days)
+          </option>
+          {% endfor %}
+        </select>
+        <div class="hint">Shipping cost is calculated from your state.</div>
+      </div>
+
+      <div class="alert alert-info" style="margin-top:20px">
+        <b>Prototype notice.</b> No payment gateway is connected. This is a
+        declared scope boundary. Placing the order records it in the database so
+        ACE BOT can answer questions about it.
+      </div>
+
+      <button class="btn btn-primary btn-block btn-lg" style="margin-top:8px">Place order</button>
+    </form>
+
+    <div class="panel" style="position:sticky;top:92px">
+      <h3 style="font-size:19px;margin-bottom:18px">Your order</h3>
+      {% for i in items %}
+      <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:13px;font-size:14px">
+        <span>
+          <b>{{ i.quantity }}&times;</b> {{ i.variant.product.name }}
+          <span class="tiny muted">({{ i.variant.size }} &middot; {{ i.variant.colour }})</span>
+        </span>
+        <span style="white-space:nowrap;font-weight:600">RM{{ i.line_total }}</span>
+      </div>
+      {% endfor %}
+      <hr class="divider">
+      <div style="display:flex;justify-content:space-between;font-size:15px">
+        <span style="font-weight:700">Subtotal</span>
+        <span style="font-weight:700;color:var(--maroon-800)">RM{{ cart.subtotal }}</span>
+      </div>
+      <div class="tiny muted" style="margin-top:9px">Shipping added once you choose a state.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

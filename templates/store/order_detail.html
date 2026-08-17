@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ order.order_number }} | DRAPE{% endblock %}
+{% block body %}
+<div class="wrap" style="padding:32px 24px 70px">
+  <a href="{% url 'store:order_history' %}" class="tiny muted">&larr; All orders</a>
+  <div style="display:flex;align-items:center;gap:14px;margin:12px 0 30px;flex-wrap:wrap">
+    <h1 style="font-size:32px;margin:0">{{ order.order_number }}</h1>
+    <span class="pill pill-{{ order.status }}">{{ order.get_status_display }}</span>
+  </div>
+
+  <!-- tracking timeline -->
+  {% if order.status != 'cancelled' %}
+  <div class="panel" style="margin-bottom:24px">
+    <div style="display:flex;justify-content:space-between;position:relative">
+      <div style="position:absolute;top:17px;left:6%;right:6%;height:3px;background:var(--line);border-radius:2px"></div>
+      {% with s=order.status %}
+      <div style="position:absolute;top:17px;left:6%;height:3px;border-radius:2px;background:var(--grad);
+        width:{% if s == 'delivered' %}88{% elif s == 'shipped' %}59{% elif s == 'packed' %}30{% else %}0{% endif %}%"></div>
+
+      <div style="text-align:center;flex:1;position:relative">
+        <div style="width:36px;height:36px;border-radius:50%;margin:0 auto 9px;display:flex;align-items:center;
+          justify-content:center;font-size:15px;background:var(--grad);color:#fff">&#10003;</div>
+        <div class="tiny" style="font-weight:600">Paid</div>
+      </div>
+      <div style="text-align:center;flex:1;position:relative">
+        <div style="width:36px;height:36px;border-radius:50%;margin:0 auto 9px;display:flex;align-items:center;
+          justify-content:center;font-size:15px;
+          {% if s == 'packed' or s == 'shipped' or s == 'delivered' %}background:var(--grad);color:#fff
+          {% else %}background:var(--line);color:var(--ink-45){% endif %}">&#128230;</div>
+        <div class="tiny" style="font-weight:600">Packed</div>
+      </div>
+      <div style="text-align:center;flex:1;position:relative">
+        <div style="width:36px;height:36px;border-radius:50%;margin:0 auto 9px;display:flex;align-items:center;
+          justify-content:center;font-size:15px;
+          {% if s == 'shipped' or s == 'delivered' %}background:var(--grad);color:#fff
+          {% else %}background:var(--line);color:var(--ink-45){% endif %}">&#128666;</div>
+        <div class="tiny" style="font-weight:600">Shipped</div>
+      </div>
+      <div style="text-align:center;flex:1;position:relative">
+        <div style="width:36px;height:36px;border-radius:50%;margin:0 auto 9px;display:flex;align-items:center;
+          justify-content:center;font-size:15px;
+          {% if s == 'delivered' %}background:var(--grad);color:#fff
+          {% else %}background:var(--line);color:var(--ink-45){% endif %}">&#127968;</div>
+        <div class="tiny" style="font-weight:600">Delivered</div>
+      </div>
+      {% endwith %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="page-split page-split-340">
+    <div class="panel panel-pad-0">
+      <div class="table-scroll"><table class="table">
+        <thead><tr><th>Item</th><th>Qty</th><th>Total</th></tr></thead>
+        <tbody>
+        {% for i in items %}
+        <tr>
+          <td>
+            <div style="font-weight:600;font-size:14.5px">{{ i.variant.product.name }}</div>
+            <div class="tiny muted">Size {{ i.variant.size }} &middot; {{ i.variant.colour }}</div>
+          </td>
+          <td>{{ i.quantity }}</td>
+          <td style="font-weight:700">RM{{ i.line_total }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <div style="padding:18px 14px;border-top:1px solid var(--line)">
+        <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px">
+          <span class="muted">Subtotal</span><span>RM{{ order.subtotal }}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:12px">
+          <span class="muted">Shipping</span><span>RM{{ order.shipping_fee }}</span></div>
+        <div style="display:flex;justify-content:space-between">
+          <span style="font-weight:700">Total</span>
+          <span style="font-weight:700;font-size:19px;color:var(--maroon-800)">RM{{ order.total }}</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="panel">
+        <div style="font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-45);margin-bottom:14px">
+          Delivery
+        </div>
+        <div class="small" style="line-height:2.1">
+          <div><span class="muted">Courier</span> &middot; <b>{{ order.courier|default:"—" }}</b></div>
+          <div><span class="muted">Tracking</span> &middot; <b>{{ order.tracking_number|default:"—" }}</b></div>
+          <div><span class="muted">Est. arrival</span> &middot; <b>{{ order.estimated_delivery|date:"d M Y"|default:"—" }}</b></div>
+        </div>
+        <hr class="divider">
+        <div class="small muted" style="line-height:1.8">
+          {{ order.recipient_name }}<br>{{ order.shipping_address|linebreaksbr }}<br>{{ order.shipping_state }}
+        </div>
+      </div>
+
+      <div class="panel" style="background:var(--grad-soft)">
+        <div class="small" style="font-weight:600;color:var(--maroon-800);margin-bottom:10px">
+          Questions about this order?
+        </div>
+        <button onclick="aceAsk('where is my order {{ order.order_number }}?')" class="btn btn-primary btn-sm btn-block">
+          Ask ACE BOT
+        </button>
+        {% if order.is_returnable %}
+        <button onclick="aceAsk('I want to return order {{ order.order_number }}')" class="btn btn-outline btn-sm btn-block" style="margin-top:9px">
+          Start a return
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

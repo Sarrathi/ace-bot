@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ product.name }} | DRAPE{% endblock %}
+{% block body %}
+<div class="wrap" style="padding:24px 24px 0">
+  <div class="tiny muted">
+    <a href="{% url 'store:home' %}">Home</a> /
+    <a href="{% url 'store:product_list' %}?category={{ product.category.slug }}">{{ product.category.name }}</a> /
+    {{ product.name }}
+  </div>
+</div>
+
+<div class="wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:56px;padding:26px 24px 60px;align-items:start">
+
+  <div style="border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);position:relative">
+    <div class="badges">
+      {% if not product.in_stock %}<span class="badge badge-out">Sold out</span>
+      {% elif product.total_stock < 12 %}<span class="badge badge-low">Low stock</span>{% endif %}
+    </div>
+    {% if product.photo %}
+      <img src="{{ product.photo }}" alt="{{ product.name }}" style="width:100%;aspect-ratio:3/4;object-fit:cover">
+    {% else %}
+      <div class="ph-{{ product.category.slug }}" style="aspect-ratio:3/4;display:flex;flex-direction:column;
+                  align-items:center;justify-content:center;gap:16px">
+        <div style="font-size:88px;opacity:.55">
+          {% if product.category.name == 'Shoes' %}&#128095;{% elif product.category.name == 'Dresses' %}&#128087;
+          {% elif product.category.name == 'Jackets' %}&#129509;{% elif product.category.name == 'Jeans' %}&#128086;
+          {% elif product.category.name == 'Trousers' %}&#128086;{% else %}&#128085;{% endif %}
+        </div>
+        <div style="font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--maroon-800);opacity:.6">
+          {{ product.category.name }}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card-cat">{{ product.category.name }} &middot; {{ product.get_gender_display }}</div>
+    <h1 style="font-size:34px;margin:8px 0 14px;line-height:1.2">{{ product.name }}</h1>
+    <div style="font-size:28px;font-weight:700;color:var(--maroon-800);margin-bottom:12px">RM{{ product.price }}</div>
+
+    {% if product.avg_rating %}
+    <div class="rating-row" style="margin-bottom:18px">
+      {% include "store/_stars.html" with value=product.star_display cls="stars-lg" %}
+      <span class="rating-num">{{ product.avg_rating }}</span>
+      <a href="#reviews" class="small muted">{{ product.review_count }} review{{ product.review_count|pluralize }}</a>
+    </div>
+    {% else %}
+    <div class="small muted" style="margin-bottom:18px">No reviews yet</div>
+    {% endif %}
+
+    {% if product.style_tags.all %}
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:22px">
+      {% for t in product.style_tags.all %}
+      <span class="pill" style="background:var(--pink-100);color:var(--maroon-800)">{{ t.name }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <p style="color:var(--ink-70);line-height:1.85;margin-bottom:26px">{{ product.description }}</p>
+
+    <div style="background:var(--grad-soft);border-radius:var(--r-sm);padding:16px 18px;margin-bottom:26px;
+                display:flex;gap:14px;align-items:center">
+      <div style="font-size:26px">&#128172;</div>
+      <div style="flex:1">
+        <div class="small" style="font-weight:600;color:var(--maroon-800)">Which size is right for me?</div>
+        <div class="tiny muted">ACE BOT compares your saved measurements to this item's chart.</div>
+      </div>
+      <button onclick="aceAsk('will the {{ product.name|escapejs }} fit me?')" class="btn btn-primary btn-sm">Ask</button>
+    </div>
+
+    {% if fit_consensus %}
+    <div class="fit-bar">
+      <div class="small" style="font-weight:600;color:var(--maroon-800);margin-bottom:3px">
+        {% if fit_consensus.verdict == 'small' %}&#9888; Buyers say this runs small
+        {% elif fit_consensus.verdict == 'large' %}&#9888; Buyers say this runs large
+        {% else %}&#10003; Buyers say this is true to size{% endif %}
+      </div>
+      <div class="tiny muted">
+        {{ fit_consensus.percent }}% of {{ fit_consensus.responses }} reviewer{{ fit_consensus.responses|pluralize }} agree.
+        ACE BOT takes this into account when sizing you.
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Two-step picker: colour first, then the sizes stocked in that colour -->
+    <div id="picker" data-variants='{{ colour_json }}'>
+
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px">
+        <span style="font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-70)">Colour</span>
+        <span id="colour-name" style="font-size:13.5px;color:var(--ink)"></span>
+      </div>
+      <div id="swatches" style="display:flex;gap:11px;margin-bottom:26px;flex-wrap:wrap"></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px">
+        <span style="font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-70)">Size</span>
+        <span id="stock-note" style="font-size:12.5px;color:var(--ink-45)"></span>
+      </div>
+      <div id="sizes" style="display:flex;gap:9px;margin-bottom:22px;flex-wrap:wrap"></div>
+
+      <form method="post" id="add-form" action="">{% csrf_token %}
+        <button id="add-btn" class="btn btn-primary btn-lg btn-block" disabled>Select a size</button>
+      </form>
+    </div>
+
+    <div style="display:flex;gap:10px;margin:16px 0 22px;flex-wrap:wrap">
+      {% if user.is_authenticated %}
+      <form method="post" action="{% url 'store:wishlist_toggle' product.slug %}">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button class="heart-btn {% if wished %}on{% endif %}">
+          {% if wished %}&#9829; Saved{% else %}&#9825; Save to wishlist{% endif %}
+        </button>
+      </form>
+      {% else %}
+      <a href="{% url 'login' %}" class="heart-btn">&#9825; Save to wishlist</a>
+      {% endif %}
+
+      {% if not product.in_stock %}
+      <button type="button" class="heart-btn" onclick="document.getElementById('alert-box').style.display='block';this.style.display='none'">
+        &#128276; Notify me when back
+      </button>
+      {% endif %}
+    </div>
+
+    {% if not product.in_stock %}
+    <div id="alert-box" style="display:none;margin-bottom:22px" class="panel">
+      <div class="small" style="font-weight:600;margin-bottom:10px">Tell me when it's back in stock</div>
+      <form method="post" action="{% url 'store:stock_alert' product.variants.first.id %}"
+            style="display:flex;gap:9px;flex-wrap:wrap">{% csrf_token %}
+        {% if not user.is_authenticated %}
+        <input name="email" type="email" placeholder="your@email.com" required
+               style="flex:1;min-width:200px;border:1.5px solid var(--line-2);border-radius:9px;padding:11px 13px;font-family:var(--sans)">
+        {% endif %}
+        <button class="btn btn-primary">Notify me</button>
+      </form>
+      <div class="tiny muted" style="margin-top:9px">
+        Prototype: the request is logged for staff, no email is actually sent.
+      </div>
+    </div>
+    {% endif %}
+
+    <div style="display:flex;gap:10px;margin-bottom:26px;flex-wrap:wrap">
+      <button onclick="aceAsk('what goes with the {{ product.name|escapejs }}?')" class="btn btn-ghost btn-sm">
+        &#10024; Complete the look
+      </button>
+      <button onclick="aceAsk('anything similar to the {{ product.name|escapejs }} but cheaper?')" class="btn btn-ghost btn-sm">
+        Find cheaper
+      </button>
+      <button onclick="aceAsk('what do reviewers say about the {{ product.name|escapejs }}?')" class="btn btn-ghost btn-sm">
+        Review summary
+      </button>
+    </div>
+
+    <hr class="divider">
+
+    <table class="table" style="font-size:13.5px">
+      <tr><th style="width:150px;border:none;padding-left:0">Material</th><td style="border:none">{{ product.material|default:"—" }}</td></tr>
+      <tr><th style="border:none;padding-left:0">Care</th><td style="border:none">{{ product.care_instructions|default:"—" }}</td></tr>
+      <tr><th style="border:none;padding-left:0">Availability</th>
+        <td style="border:none">{% if product.in_stock %}<span class="pill pill-delivered">In stock</span>
+          {% else %}<span class="pill pill-cancelled">Sold out</span>{% endif %}</td></tr>
+    </table>
+
+    {% if size_chart %}
+    <details style="margin-top:18px">
+      <summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--maroon-800);padding:12px 0">
+        &#128207; Size chart (measurements in cm)
+      </summary>
+      <div class="panel panel-pad-0" style="margin-top:10px">
+        {% comment %}
+          Footwear is measured by foot length, apparel by chest, waist and hip.
+          The two charts are genuinely different tables, not one table with
+          some blank columns.
+        {% endcomment %}
+        <div class="table-scroll"><table class="table" style="font-size:13px">
+          {% if product.category.size_system == 'footwear' %}
+            <thead><tr><th>Size</th><th>Foot length</th></tr></thead>
+            <tbody>
+            {% for r in size_chart %}
+            <tr>
+              <td><b>UK {{ r.size|slice:"2:" }}</b></td>
+              <td>{{ r.foot_min_cm }}&ndash;{{ r.foot_max_cm }} cm</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+          {% else %}
+            <thead><tr><th>Size</th><th>Chest</th><th>Waist</th><th>Hip</th></tr></thead>
+            <tbody>
+            {% for r in size_chart %}
+            <tr>
+              <td><b>{{ r.size }}</b></td>
+              <td>{{ r.chest_min_cm }}&ndash;{{ r.chest_max_cm }}</td>
+              <td>{{ r.waist_min_cm }}&ndash;{{ r.waist_max_cm }}</td>
+              <td>{{ r.hip_min_cm }}&ndash;{{ r.hip_max_cm }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+          {% endif %}
+        </table></div>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</div>
+
+<!-- REVIEWS -->
+<section id="reviews" class="wrap" style="padding:0 24px 56px">
+  <div class="page-split page-split-340">
+
+    <div class="panel">
+      <h3 style="font-size:22px;margin-bottom:4px">Customer reviews</h3>
+      <p class="small muted" style="margin-bottom:18px">
+        Only verified buyers can leave a review.
+      </p>
+
+      {% for r in reviews %}
+      <div class="review">
+        <div class="review-head">
+          <div class="review-who">
+            <div class="review-av">{{ r.user.username|first|upper }}</div>
+            <div>
+              <div style="font-weight:600;font-size:14px">{{ r.user.username }}</div>
+              <div class="tiny muted">
+                {{ r.created_at|date:"d M Y" }}
+                {% if r.size_bought %}&middot; bought size {{ r.size_bought }}{% endif %}
+              </div>
+            </div>
+          </div>
+          <span class="verified">Verified</span>
+        </div>
+        {% include "store/_stars.html" with value=r.rating %}
+        {% if r.title %}<div style="font-weight:600;margin:7px 0 4px">{{ r.title }}</div>{% endif %}
+        {% if r.body %}<p class="small" style="color:var(--ink-70);margin:4px 0 0;line-height:1.75">{{ r.body }}</p>{% endif %}
+        {% if r.fit_feedback %}
+        <span class="pill pill-paid" style="margin-top:9px">{{ r.get_fit_feedback_display }}</span>
+        {% endif %}
+      </div>
+      {% empty %}
+      <div style="text-align:center;padding:34px 20px">
+        <div style="font-size:34px;margin-bottom:10px">&#128172;</div>
+        <p class="small muted" style="margin:0">
+          No reviews yet. Buy this item and you'll be able to review it.
+        </p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div>
+      {% if can_review %}
+      <div class="panel">
+        <h4 style="font-size:17px;margin-bottom:4px">Write a review</h4>
+        <p class="tiny muted" style="margin-bottom:16px">You bought this, so you can review it.</p>
+        <form method="post" action="{% url 'store:review_add' product.slug %}">{% csrf_token %}
+          <div class="field">
+            <label>Your rating</label>
+            <div class="star-input">
+              {% for i in "54321" %}
+              <input type="radio" name="rating" value="{{ i }}" id="star{{ i }}" required>
+              <label for="star{{ i }}">&#9733;</label>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="field">
+            <label>Title</label>
+            <input name="title" maxlength="120" placeholder="Great quality">
+          </div>
+          <div class="field">
+            <label>Your review</label>
+            <textarea name="body" rows="4" placeholder="How is the fit, fabric and finish?"></textarea>
+          </div>
+          <div class="field">
+            <label>How did it fit?</label>
+            <select name="fit_feedback">
+              <option value="">Prefer not to say</option>
+              <option value="small">Runs small</option>
+              <option value="true">True to size</option>
+              <option value="large">Runs large</option>
+            </select>
+            <div class="hint">This feeds into ACE BOT's sizing advice</div>
+          </div>
+          <button class="btn btn-primary btn-block">Post review</button>
+        </form>
+      </div>
+      {% elif my_review %}
+      <div class="panel">
+        <h4 style="font-size:17px;margin-bottom:10px">Your review</h4>
+        {% include "store/_stars.html" with value=my_review.rating cls="stars-lg" %}
+        {% if my_review.title %}<div style="font-weight:600;margin-top:9px">{{ my_review.title }}</div>{% endif %}
+        <p class="small muted" style="margin-top:6px">{{ my_review.body }}</p>
+      </div>
+      {% elif user.is_authenticated %}
+      <div class="panel" style="background:var(--grad-soft)">
+        <div class="small" style="color:var(--maroon-800);line-height:1.7">
+          <b>Bought this?</b><br>
+          Reviews are limited to verified buyers, so the ratings stay honest.
+        </div>
+      </div>
+      {% else %}
+      <div class="panel" style="background:var(--grad-soft)">
+        <div class="small" style="color:var(--maroon-800);margin-bottom:12px;line-height:1.7">
+          <b>Log in to review</b><br>Verified buyers can rate this product.
+        </div>
+        <a href="{% url 'login' %}" class="btn btn-primary btn-sm btn-block">Log in</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% include "store/_recent.html" %}
+
+{% if related %}
+<section class="section" style="background:#fff">
+  <div class="wrap">
+    <div class="section-head"><h2 style="font-size:28px">You might also like</h2></div>
+    <div class="grid grid-4">
+      {% for p in related %}{% include "store/_card.html" %}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/picker.js' %}"></script>
+{% endblock %}

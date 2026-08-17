@@ -1,0 +1,46 @@
+{% comment %}Reusable product card. Expects: p (Product){% endcomment %}
+<div class="card">
+  <a href="{% url 'store:product_detail' p.slug %}">
+    <div class="card-img">
+      <div class="badges">
+        {% if not p.in_stock %}<span class="badge badge-out">Sold out</span>
+        {% elif p.total_stock < 12 %}<span class="badge badge-low">Low stock</span>{% endif %}
+      </div>
+      <span class="wish">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 20s-7-4.4-7-9.2A4 4 0 0 1 12 8a4 4 0 0 1 7 2.8C19 15.6 12 20 12 20z"/>
+        </svg>
+      </span>
+      {% if p.photo %}
+        <img src="{{ p.photo }}" alt="{{ p.name }}" loading="lazy">
+      {% else %}
+        <div class="ph ph-{{ p.category.slug }}">
+          <div class="ph-icon">
+            {% if p.category.name == 'Shoes' %}&#128095;
+            {% elif p.category.name == 'Dresses' %}&#128087;
+            {% elif p.category.name == 'Jackets' %}&#129509;
+            {% elif p.category.name == 'Jeans' or p.category.name == 'Trousers' %}&#128086;
+            {% else %}&#128085;{% endif %}
+          </div>
+          <div class="ph-name" style="color:var(--maroon-800)">{{ p.category.name }}</div>
+        </div>
+      {% endif %}
+    </div>
+  </a>
+  <div class="card-body">
+    <div class="card-cat">{{ p.category.name }}</div>
+    <a href="{% url 'store:product_detail' p.slug %}"><div class="card-name">{{ p.name }}</div></a>
+    <div class="card-price">RM{{ p.price }}</div>
+    {% if p.avg_rating %}
+    <div class="rating-row" style="margin-top:6px">
+      {% include "store/_stars.html" with value=p.star_display %}
+      <span class="tiny muted">{{ p.avg_rating }} ({{ p.review_count }})</span>
+    </div>
+    {% endif %}
+    {% if p.available_size_labels %}
+    <div class="card-sizes">
+      {% for s in p.available_size_labels %}<span class="sz-chip">{{ s }}</span>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
