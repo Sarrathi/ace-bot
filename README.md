@@ -35,12 +35,6 @@ python manage.py runserver
 
 **5. Open http://127.0.0.1:8000** — the shop. And **/admin/** — the admin panel.
 
-Demo logins (created by `seed_data`):
-
-| User | Password | Measurements |
-|---|---|---|
-| `demo` | `demo12345` | chest 98cm → recommends **L** |
-| `aisyah` | `demo12345` | chest 86cm → recommends **S** |
 
 ---
 
